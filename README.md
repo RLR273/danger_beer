@@ -13,6 +13,8 @@ A map of London showing every pub that's open right now, with a heat map of how 
 - "Nearest pub" button finds the closest open pub to you
 - Tap any pub to see whether it's open and when it opens or closes
 
+After an update, refresh the page to get the latest version.
+
 ## How the heat map works
 
 For every spot on the map, the app finds the straight-line distance to the nearest open pub and turns it into a "heat" value:
