@@ -15,9 +15,10 @@
 const START_VIEW = { centre: [51.5115, -0.116], zoom: 13 }; // central London
 
 // The heat map formula: heat = e^(-distance / HEAT_FADE_METRES).
-// At 0 m the heat is 1 (hottest); it halves roughly every 175 m.
-const HEAT_FADE_METRES = 250;
-const MAX_HEAT_DISTANCE_METRES = 1200; // beyond this, no colour at all
+// At 0 m the heat is 1 (hottest); it halves roughly every 420 m.
+const HEAT_FADE_METRES = 600;
+const MAX_HEAT_DISTANCE_METRES = 3000; // beyond this, no colour at all
+const LEGEND_METRES = 2000;            // the distance shown at the right-hand end of the key
 
 // Used for pubs with no listed hours, if the user ticks that option.
 const TYPICAL_PUB_HOURS = "Mo-Th 11:00-23:00; Fr,Sa 11:00-24:00; Su 12:00-22:30";
@@ -85,13 +86,56 @@ const map = L.map("map", {
   minZoom: 9,
 }).setView(START_VIEW.centre, START_VIEW.zoom);
 
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-  subdomains: "abcd",
-  maxZoom: 19,
-  attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-    '&copy; <a href="https://carto.com/attributions">CARTO</a>',
-}).addTo(map);
+// The street map of London underneath everything.
+// The main map comes from CARTO; if it won't load, the app switches to
+// OpenStreetMap's own map instead.
+const STREET_MAPS = [
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd",
+    maxZoom: 19,
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+      '&copy; <a href="https://carto.com/attributions">CARTO</a>',
+  }),
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }),
+];
+
+let streetMapIndex = 0;
+let streetMapWorking = false;
+let streetMapErrors = 0;
+
+function useStreetMap(index) {
+  streetMapIndex = index;
+  streetMapWorking = false;
+  streetMapErrors = 0;
+  const layer = STREET_MAPS[index];
+
+  function loaded() {
+    streetMapWorking = true;
+  }
+
+  function failed() {
+    streetMapErrors++;
+    // Several failures and nothing loaded yet: switch to the backup map.
+    if (!streetMapWorking && streetMapErrors === 4 && index + 1 < STREET_MAPS.length) {
+      layer.off("tileload", loaded);
+      layer.off("tileerror", failed);
+      // Switch just after this error has finished being handled.
+      setTimeout(() => {
+        map.removeLayer(layer);
+        useStreetMap(index + 1);
+      }, 0);
+    }
+  }
+
+  layer.on("tileload", loaded);
+  layer.on("tileerror", failed);
+  layer.addTo(map);
+}
+useStreetMap(0);
 map.attributionControl.setPrefix(false);
 
 // Layers to hold the dots, so we can show/hide whole groups at once.
@@ -255,8 +299,8 @@ function isOpenAt(pub, time) {
 // Pub dots
 // ===================================================================
 
-const OPEN_DOT = { radius: 6, color: "#ffffff", weight: 2, fillColor: "#1a7f37", fillOpacity: 1 };
-const CLOSED_DOT = { radius: 4, color: "#ffffff", weight: 1, fillColor: "#8c8c8c", fillOpacity: 0.8 };
+const OPEN_DOT = { radius: 3.5, color: "#ffffff", weight: 1, fillColor: "#1a7f37", fillOpacity: 1 };
+const CLOSED_DOT = { radius: 2.5, color: "#ffffff", weight: 0.5, fillColor: "#8c8c8c", fillOpacity: 0.8 };
 
 // Keep pop-ups narrow enough for a phone, and clear of the top and bottom panels.
 const POPUP_OPTIONS = {
@@ -349,13 +393,14 @@ function updateDots() {
 // ===================================================================
 
 // The colour scale. Each stop: [heat, red, green, blue, opacity].
+// Kept see-through, so the streets underneath still show.
 const HEAT_COLOURS = [
   [0.0, 69, 117, 180, 0],
-  [0.05, 69, 117, 180, 0.22],
-  [0.2, 254, 224, 144, 0.38],
-  [0.45, 253, 141, 60, 0.5],
-  [0.75, 227, 26, 28, 0.58],
-  [1.0, 165, 0, 38, 0.66],
+  [0.05, 69, 117, 180, 0.12],
+  [0.2, 254, 224, 144, 0.22],
+  [0.45, 253, 141, 60, 0.3],
+  [0.75, 227, 26, 28, 0.36],
+  [1.0, 190, 0, 38, 0.42],
 ];
 
 // heat = e^(-distance / 250 m): 1 right next to a pub, fading towards 0 further away.
@@ -379,9 +424,11 @@ function heatColour(heat) {
 
 function drawLegend() {
   const stops = [];
-  for (let metres = 0; metres <= 1000; metres += 50) {
+  for (let metres = 0; metres <= LEGEND_METRES; metres += 100) {
     const [r, g, b, a] = heatColour(heatAtDistance(metres));
-    stops.push(`rgba(${r | 0}, ${g | 0}, ${b | 0}, ${a.toFixed(2)}) ${metres / 10}%`);
+    // Shown a bit stronger than on the map, so the key is easy to read.
+    const keyOpacity = Math.min(1, a * 2);
+    stops.push(`rgba(${r | 0}, ${g | 0}, ${b | 0}, ${keyOpacity.toFixed(2)}) ${(100 * metres) / LEGEND_METRES}%`);
   }
   document.getElementById("legend-bar").style.background = `linear-gradient(to right, ${stops.join(", ")})`;
 }
@@ -398,7 +445,7 @@ function metresPerPixel() {
 function drawHeat() {
   const size = map.getSize();
   const pixelRatio = window.devicePixelRatio || 1;
-  const step = 6;
+  const step = 8;
   const columns = Math.ceil(size.x / step) + 2;
   const rows = Math.ceil(size.y / step) + 2;
   const metresEachPixel = metresPerPixel();
@@ -466,6 +513,7 @@ function drawHeat() {
   // Stretch the small picture over the whole screen, smoothly.
   const context = heatCanvas.getContext("2d");
   context.imageSmoothingEnabled = true;
+  context.filter = `blur(${6 * pixelRatio}px)`; // soften the edges
   context.drawImage(
     small,
     (-step / 2) * pixelRatio, (-step / 2) * pixelRatio,

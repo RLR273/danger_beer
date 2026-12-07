@@ -7,7 +7,7 @@ A map of London showing every pub that's open right now, with a heat map of how 
 ## Features
 
 - Green dots for every pub open at this moment (London time, wherever your phone is)
-- Heat map: red right next to an open pub, fading out to 1 km away
+- Heat map: red right next to an open pub, fading gradually over a couple of kilometres
 - Updates every 30 seconds, so the map changes as pubs open and close
 - Time slider to see what's open up to 24 hours ahead
 - "Nearest pub" button finds the closest open pub to you
@@ -18,10 +18,10 @@ A map of London showing every pub that's open right now, with a heat map of how 
 For every spot on the map, the app finds the straight-line distance to the nearest open pub and turns it into a "heat" value:
 
 ```
-heat = e^(-distance / 250 m)
+heat = e^(-distance / 600 m)
 ```
 
-So heat is 1 right at a pub, about 0.37 at 250 m, about 0.13 at 500 m, and fades to nothing by 1.2 km.
+So heat is 1 right at a pub, about 0.37 at 600 m, about 0.19 at 1 km, and fades to nothing by 3 km.
 
 ## Where the data comes from
 
