@@ -1,0 +1,246 @@
+/* ---------- Basics ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #14213d;
+}
+
+/* The map fills the whole screen */
+#map {
+  position: fixed;
+  inset: 0;
+  background: #e8e4dc;
+}
+
+/* The heat map drawing sits between the map and the pub dots */
+.heat-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* ---------- Floating panels ---------- */
+.panel {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 1000;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+.top-panel {
+  top: max(10px, env(safe-area-inset-top));
+}
+
+/* Leave room underneath for the map credits line */
+.bottom-panel {
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 18px);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.locate-button,
+.now-button,
+.retry-button {
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #14213d;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.summary {
+  margin: 0.35rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.detail {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: #555555;
+}
+
+.detail:empty {
+  display: none;
+}
+
+/* ---------- Time slider ---------- */
+.time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+}
+
+.time-label {
+  font-weight: 700;
+}
+
+.now-button {
+  background: #e85d04;
+}
+
+#time-slider {
+  width: 100%;
+  margin: 0.3rem 0 0;
+  accent-color: #e85d04;
+}
+
+.slider-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #777777;
+}
+
+/* ---------- Heat map key ---------- */
+.legend {
+  margin-top: 0.5rem;
+}
+
+.legend-bar {
+  height: 12px;
+  border-radius: 6px;
+  border: 1px solid #dddddd;
+}
+
+.legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #555555;
+}
+
+/* ---------- Options ---------- */
+.options {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.options summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.options label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-top: 0.4rem;
+}
+
+.options input {
+  margin-top: 0.2rem;
+}
+
+.note {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  color: #666666;
+}
+
+/* ---------- Pub pop-ups ---------- */
+.pub-popup h2 {
+  margin: 0 0 0.2rem;
+  font-size: 1rem;
+}
+
+.pub-popup p {
+  margin: 0.2rem 0;
+}
+
+.pub-popup .open {
+  color: #1a7f37;
+  font-weight: 700;
+}
+
+.pub-popup .closed {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.pub-popup .hours {
+  font-size: 0.8rem;
+  color: #555555;
+  word-break: break-word;
+}
+
+/* ---------- Loading screen ---------- */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(20, 33, 61, 0.55);
+}
+
+.loading[hidden] {
+  display: none;
+}
+
+.loading-box {
+  max-width: 320px;
+  padding: 1.5rem;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 14px;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 0.75rem;
+  border: 4px solid #dddddd;
+  border-top-color: #e85d04;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.spinner[hidden] {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Keep the map credits small so they fit under the bottom panel */
+.leaflet-control-attribution {
+  font-size: 10px;
+}

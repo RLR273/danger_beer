@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Danger Beer">
+  <title>Danger Beer</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- The map fills the whole screen; the panels float on top of it. -->
+  <div id="map"></div>
+
+  <!-- Top panel: title, how many pubs are open, and the "nearest pub" button -->
+  <header class="panel top-panel">
+    <div class="title-row">
+      <h1>🍺 Danger Beer</h1>
+      <button type="button" id="locate" class="locate-button">📍 Nearest pub</button>
+    </div>
+    <p id="summary" class="summary">Loading pubs…</p>
+    <p id="detail" class="detail"></p>
+  </header>
+
+  <!-- Bottom panel: time slider, heat map key and options -->
+  <section class="panel bottom-panel">
+    <div class="time-row">
+      <span id="time-label" class="time-label">Now</span>
+      <button type="button" id="now-button" class="now-button" hidden>Back to now</button>
+    </div>
+    <input id="time-slider" type="range" min="0" max="96" step="1" value="0"
+           aria-label="Look ahead in time, in 15 minute steps">
+    <div class="slider-ends"><span>Now</span><span>+12 h</span><span>+24 h</span></div>
+
+    <div class="legend">
+      <div id="legend-bar" class="legend-bar"></div>
+      <div class="legend-labels"><span>At a pub</span><span>500 m</span><span>1 km+</span></div>
+    </div>
+
+    <details class="options">
+      <summary>Options</summary>
+      <label><input type="checkbox" id="show-closed"> Show closed pubs (grey dots)</label>
+      <label><input type="checkbox" id="assume-hours"> Include pubs with no listed hours, assuming typical pub hours</label>
+      <p class="note">
+        Pub locations and opening hours come from OpenStreetMap. Not every pub lists its hours there,
+        and some listed hours may be out of date. The heat shows straight-line distance to the
+        nearest open pub: heat = e<sup>−distance ÷ 250 m</sup>.
+      </p>
+    </details>
+  </section>
+
+  <!-- Shown while the pubs are loading, or if loading fails -->
+  <div id="loading" class="loading">
+    <div class="loading-box">
+      <div id="spinner" class="spinner"></div>
+      <p id="loading-text">Finding London's pubs…</p>
+      <button type="button" id="retry" class="retry-button" hidden>Try again</button>
+    </div>
+  </div>
+
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="lib/suncalc/suncalc.js"></script>
+  <script src="lib/opening_hours/opening_hours.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
