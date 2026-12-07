@@ -255,8 +255,8 @@ function isOpenAt(pub, time) {
 // Pub dots
 // ===================================================================
 
-const OPEN_DOT = { radius: 3.5, color: "#ffffff", weight: 1, fillColor: "#1a7f37", fillOpacity: 1 };
-const CLOSED_DOT = { radius: 2.5, color: "#ffffff", weight: 0.5, fillColor: "#8c8c8c", fillOpacity: 0.8 };
+const OPEN_DOT = { radius: 2, color: "#ffffff", weight: 0.5, fillColor: "#1a7f37", fillOpacity: 1 };
+const CLOSED_DOT = { radius: 1.5, color: "#ffffff", weight: 0.5, fillColor: "#8c8c8c", fillOpacity: 0.8 };
 
 // Keep pop-ups narrow enough for a phone, and clear of the top and bottom panels.
 const POPUP_OPTIONS = {
@@ -354,9 +354,9 @@ const HEAT_COLOURS = [
   [0.0, 69, 117, 180, 0],
   [0.05, 69, 117, 180, 0.12],
   [0.2, 254, 224, 144, 0.22],
-  [0.45, 253, 141, 60, 0.3],
-  [0.75, 227, 26, 28, 0.36],
-  [1.0, 190, 0, 38, 0.42],
+  [0.45, 240, 90, 40, 0.34],
+  [0.75, 170, 0, 20, 0.46],
+  [1.0, 110, 0, 10, 0.56],
 ];
 
 // heat = e^(-distance / 250 m): 1 right next to a pub, fading towards 0 further away.
