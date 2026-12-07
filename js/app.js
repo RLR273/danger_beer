@@ -86,56 +86,12 @@ const map = L.map("map", {
   minZoom: 9,
 }).setView(START_VIEW.centre, START_VIEW.zoom);
 
-// The street map of London underneath everything.
-// The main map comes from CARTO; if it won't load, the app switches to
-// OpenStreetMap's own map instead.
-const STREET_MAPS = [
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-      '&copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }),
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }),
-];
-
-let streetMapIndex = 0;
-let streetMapWorking = false;
-let streetMapErrors = 0;
-
-function useStreetMap(index) {
-  streetMapIndex = index;
-  streetMapWorking = false;
-  streetMapErrors = 0;
-  const layer = STREET_MAPS[index];
-
-  function loaded() {
-    streetMapWorking = true;
-  }
-
-  function failed() {
-    streetMapErrors++;
-    // Several failures and nothing loaded yet: switch to the backup map.
-    if (!streetMapWorking && streetMapErrors === 4 && index + 1 < STREET_MAPS.length) {
-      layer.off("tileload", loaded);
-      layer.off("tileerror", failed);
-      // Switch just after this error has finished being handled.
-      setTimeout(() => {
-        map.removeLayer(layer);
-        useStreetMap(index + 1);
-      }, 0);
-    }
-  }
-
-  layer.on("tileload", loaded);
-  layer.on("tileerror", failed);
-  layer.addTo(map);
-}
-useStreetMap(0);
+// The street map of London underneath everything, from OpenStreetMap.
+// (It's free and needs no sign-up key.)
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+}).addTo(map);
 map.attributionControl.setPrefix(false);
 
 // Layers to hold the dots, so we can show/hide whole groups at once.

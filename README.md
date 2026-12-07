@@ -39,5 +39,4 @@ lib/           Libraries: Leaflet (maps), opening_hours (reads OpenStreetMap hou
 ## Credits
 
 - Map data © OpenStreetMap contributors (ODbL)
-- Map tiles © CARTO
 - [Leaflet](https://leafletjs.com) (BSD-2-Clause), [opening_hours](https://github.com/opening-hours/opening_hours.js) (LGPL-3.0), [SunCalc](https://github.com/mourner/suncalc) (BSD-2-Clause)

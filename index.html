@@ -8,8 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Danger Beer">
   <title>Danger Beer</title>
+  <!-- The "?v=3" on the app's own files makes phones fetch the new version after an update.
+       Increase the number each time css/style.css or js/app.js changes. -->
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <!-- The map fills the whole screen; the panels float on top of it. -->
@@ -64,6 +66,6 @@
   <script src="lib/leaflet/leaflet.js"></script>
   <script src="lib/suncalc/suncalc.js"></script>
   <script src="lib/opening_hours/opening_hours.min.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
