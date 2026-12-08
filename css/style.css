@@ -126,7 +126,14 @@ h1 {
 
 /* ---------- Heat map key ---------- */
 .legend {
-  margin-top: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.legend-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #555555;
+  margin-bottom: 2px;
 }
 
 .legend-bar {

@@ -12,6 +12,7 @@ A map of London showing every pub that's open right now, with a heat map of how 
 - Time slider to see what's open up to 24 hours ahead
 - "Nearest pub" button finds the closest open pub to you
 - Tap any pub to see whether it's open and when it opens or closes
+- Dots coloured by how busy each pub is (estimated): white = empty, green = moderately busy, deep red = very busy
 
 After an update, refresh the page to get the latest version.
 
@@ -24,6 +25,15 @@ heat = e^(-distance / 600 m)
 ```
 
 So heat is 1 right at a pub, about 0.37 at 600 m, about 0.19 at 1 km, and fades to nothing by 3 km.
+
+## How busyness is estimated
+
+There's no free live data on how busy pubs are, so the app estimates it from:
+
+- a typical pub's week (quiet weekday afternoons, after-work rush, busy Friday and Saturday nights, Sunday lunch)
+- the area (City of London pubs are busy after work but empty at weekends; West End pubs are busy most evenings)
+- a fixed "popularity" for each pub, so neighbouring pubs differ
+- emptying out in the last half hour before closing
 
 ## Where the data comes from
 

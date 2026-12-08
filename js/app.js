@@ -252,10 +252,143 @@ function isOpenAt(pub, time) {
 }
 
 // ===================================================================
+// Busyness (an ESTIMATE - there's no free live data on how busy pubs are)
+// ===================================================================
+//
+// The estimate is built from:
+//   1. A typical pub's pattern through the week: quiet weekday afternoons,
+//      after-work rush, Friday and Saturday nights busiest, Sunday lunch.
+//   2. Location: City of London pubs fill up after work on weekdays but are
+//      empty at weekends; West End pubs are busy most evenings.
+//   3. Each pub gets its own fixed "popularity", so neighbours differ.
+//   4. Pubs get quieter in their last half hour before closing.
+// The result is a number from 0 (empty) to 1 (rammed).
+
+// How busy a typical pub is at each hour of the day, 0:00 to 23:00.
+const TYPICAL_BUSYNESS = {
+  weekday:  [0.3, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.12,
+             0.3, 0.35, 0.22, 0.2, 0.25, 0.45, 0.55, 0.55, 0.5, 0.42, 0.35, 0.3],
+  thursday: [0.3, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.12,
+             0.3, 0.35, 0.22, 0.2, 0.28, 0.55, 0.68, 0.68, 0.62, 0.52, 0.42, 0.35],
+  friday:   [0.35, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.15,
+             0.35, 0.4, 0.3, 0.32, 0.45, 0.7, 0.85, 0.9, 0.88, 0.8, 0.7, 0.55],
+  saturday: [0.55, 0.4, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.2,
+             0.4, 0.5, 0.55, 0.58, 0.62, 0.7, 0.8, 0.9, 0.92, 0.85, 0.75, 0.62],
+  sunday:   [0.5, 0.3, 0.15, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.15,
+             0.4, 0.6, 0.62, 0.55, 0.48, 0.42, 0.4, 0.36, 0.3, 0.25, 0.18, 0.15],
+};
+
+const CITY_OF_LONDON = { lat: 51.5133, lon: -0.089 }; // near Bank station
+const WEST_END = { lat: 51.5126, lon: -0.1318 };      // Soho / Covent Garden
+
+function dayPattern(time) {
+  const day = time.getDay(); // 0 = Sunday ... 6 = Saturday
+  if (day === 0) return TYPICAL_BUSYNESS.sunday;
+  if (day === 6) return TYPICAL_BUSYNESS.saturday;
+  if (day === 5) return TYPICAL_BUSYNESS.friday;
+  if (day === 4) return TYPICAL_BUSYNESS.thursday;
+  return TYPICAL_BUSYNESS.weekday;
+}
+
+// Typical busyness at this time, blending smoothly between the hourly values.
+function typicalBusyness(time) {
+  const pattern = dayPattern(time);
+  const hour = time.getHours();
+  const mix = time.getMinutes() / 60;
+  const thisHour = pattern[hour];
+  const nextHour = hour === 23 ? dayPattern(new Date(time.getTime() + 3600000))[0] : pattern[hour + 1];
+  return thisHour + (nextHour - thisHour) * mix;
+}
+
+// A fixed number between 0.35 and 1.4 for each pub, worked out from its name
+// and position, so the same pub always gets the same popularity.
+function popularity(pub) {
+  const text = `${pub.name}|${pub.lat.toFixed(5)}|${pub.lon.toFixed(5)}`;
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  }
+  return 0.35 + ((hash >>> 0) % 1000) / 1000 * 1.05;
+}
+
+function locationEffect(pub, time) {
+  const day = time.getDay();
+  const weekend = day === 0 || day === 6;
+  const hour = time.getHours();
+
+  if (distanceInMetres(pub.lat, pub.lon, CITY_OF_LONDON.lat, CITY_OF_LONDON.lon) < 1200) {
+    if (weekend) return 0.35;                           // the City empties at weekends
+    if (hour >= 17 && hour < 21) return 1.3;            // after-work rush
+    return 1;
+  }
+  if (distanceInMetres(pub.lat, pub.lon, WEST_END.lat, WEST_END.lon) < 1000) {
+    return hour >= 17 ? 1.2 : 1.05;                     // busy most evenings
+  }
+  return 1;
+}
+
+function closingEffect(pub, time) {
+  const schedule = scheduleFor(pub);
+  if (!schedule) return 1;
+  const change = nextChange(schedule, time);
+  if (!change) return 1;
+  const minutesLeft = (change - time) / 60000;
+  if (minutesLeft >= 30) return 1;
+  return 0.6 + 0.4 * (minutesLeft / 30); // empties out towards closing time
+}
+
+function estimateBusyness(pub, time) {
+  const busyness = typicalBusyness(time) * pub.popularity * locationEffect(pub, time) * closingEffect(pub, time);
+  return Math.max(0, Math.min(1, busyness));
+}
+
+function describeBusyness(busyness) {
+  if (busyness < 0.15) return "Quiet";
+  if (busyness < 0.35) return "Fairly quiet";
+  if (busyness < 0.6) return "Moderately busy";
+  if (busyness < 0.8) return "Busy";
+  return "Very busy";
+}
+
+// Dot colours: white (empty) -> green (moderately busy) -> deep red (very busy).
+// Between green and red it passes through yellow and orange, because mixing
+// green and red directly gives a muddy brown.
+// Each stop: [busyness, red, green, blue].
+const BUSYNESS_COLOURS = [
+  [0.0, 255, 255, 255],
+  [0.25, 166, 219, 160],
+  [0.5, 26, 152, 80],
+  [0.65, 166, 199, 50],
+  [0.75, 253, 174, 40],
+  [0.87, 215, 48, 31],
+  [1.0, 127, 0, 0],
+];
+
+function busynessColour(busyness) {
+  for (let i = 1; i < BUSYNESS_COLOURS.length; i++) {
+    const high = BUSYNESS_COLOURS[i];
+    if (busyness <= high[0]) {
+      const low = BUSYNESS_COLOURS[i - 1];
+      const mix = (busyness - low[0]) / (high[0] - low[0]);
+      const [r, g, b] = [1, 2, 3].map((k) => Math.round(low[k] + (high[k] - low[k]) * mix));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+  }
+  return "rgb(127, 0, 0)";
+}
+
+function drawBusynessLegend() {
+  const stops = BUSYNESS_COLOURS.map(([at, r, g, b]) => `rgb(${r}, ${g}, ${b}) ${at * 100}%`);
+  document.getElementById("busy-legend-bar").style.background = `linear-gradient(to right, ${stops.join(", ")})`;
+}
+
+// ===================================================================
 // Pub dots
 // ===================================================================
 
-const OPEN_DOT = { radius: 2, color: "#ffffff", weight: 0.5, fillColor: "#1a7f37", fillOpacity: 1 };
+// Open pubs are coloured by how busy they are (see "Busyness" below).
+// The thin dark outline keeps white (empty) dots visible on the map.
+const OPEN_DOT = { radius: 2.5, color: "#333333", weight: 0.75, fillColor: "#1a9850", fillOpacity: 1 };
 const CLOSED_DOT = { radius: 1.5, color: "#ffffff", weight: 0.5, fillColor: "#8c8c8c", fillOpacity: 0.8 };
 
 // Keep pop-ups narrow enough for a phone, and clear of the top and bottom panels.
@@ -298,6 +431,12 @@ function popupFor(pub) {
   }
   box.appendChild(status);
 
+  if (schedule && isOpenAt(pub, time)) {
+    const busy = document.createElement("p");
+    busy.textContent = `${describeBusyness(estimateBusyness(pub, time))} (estimated)`;
+    box.appendChild(busy);
+  }
+
   const hours = document.createElement("p");
   hours.className = "hours";
   hours.textContent = pub.hoursText
@@ -334,6 +473,10 @@ function updateDots() {
       otherLayer.removeLayer(pub.marker);
       pub.marker.setStyle(pub.open ? OPEN_DOT : CLOSED_DOT);
       layer.addLayer(pub.marker);
+    }
+    if (pub.open) {
+      const colour = busynessColour(pub.busyness);
+      if (pub.marker.options.fillColor !== colour) pub.marker.setStyle({ fillColor: colour });
     }
   }
   if (showClosed) {
@@ -495,6 +638,7 @@ function refresh() {
 
   for (const pub of pubs) {
     pub.open = isOpenAt(pub, time);
+    pub.busyness = pub.open ? estimateBusyness(pub, time) : 0;
     if (pub.open) openCount++;
     if (pub.schedule) withHours++;
   }
@@ -647,6 +791,7 @@ retryButton.addEventListener("click", start);
 
 async function start() {
   drawLegend();
+  drawBusynessLegend();
   try {
     const list = await loadPubs();
     typicalSchedule = readOpeningHours(TYPICAL_PUB_HOURS);
@@ -657,8 +802,10 @@ async function start() {
       hoursText: pub.hours,
       schedule: readOpeningHours(pub.hours),
       open: false,
+      busyness: 0,
       marker: null,
     }));
+    pubs.forEach((pub) => (pub.popularity = popularity(pub)));
     createDots();
     loadingScreen.hidden = true;
     refresh();
